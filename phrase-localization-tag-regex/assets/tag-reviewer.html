@@ -270,21 +270,60 @@
       content-visibility: auto;
       contain-intrinsic-size: auto 114px;
     }
-    mark {
+    .tag {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      vertical-align: baseline;
+      cursor: help;
       background: var(--tag);
       color: var(--text);
+      border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
       border-radius: 5px;
-      box-shadow: inset 0 -2px #429e9077;
-      font:
-        600 0.92em/1.7 ui-monospace,
-        monospace;
-      padding: 2px 3px;
-      box-decoration-break: clone;
+      box-shadow: 0 2px 5px #184d971f;
+      font: 600 .92em/1.5 ui-monospace, monospace;
+      padding: 0 4px;
+      transition: transform 180ms ease, box-shadow 180ms ease,
+        background-color 180ms ease, border-color 180ms ease;
     }
-    mark.diff {
+    .tag.diff, #oneSidedExtra {
       background: var(--warm);
       color: var(--alert);
-      box-shadow: inset 0 -2px #db9049;
+    }
+    .tag:hover, .tag:focus-visible {
+      transform: translateY(-2px) scale(1.035);
+      background-color: color-mix(in srgb, var(--paper) 28%, var(--tag));
+      border-color: currentColor;
+      box-shadow: 0 6px 16px #184d9745, 0 2px 6px #001e3040;
+      z-index: 5;
+    }
+    .tag.diff:is(:hover,:focus-visible) {
+      background-color: color-mix(in srgb, var(--warm) 75%, var(--paper));
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tag:is(:hover,:focus-visible) { transform: none; transition: none; }
+    }
+    #tip {
+      padding: 5px 18px;
+      font-size: 13px;
+      background: var(--soft);
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #matched { background: var(--soft); color: var(--accent); }
+    footer button[aria-pressed=true] {
+      outline: 2px solid currentColor;
+      outline-offset: 1px;
+      font-weight: 700;
+    }
+    footer button[aria-pressed=true]::before { content: "✓ "; }
+    .meta { flex-wrap: wrap; }
+    .meta .spacer { min-width: 90px; }
+    #list { min-height: 110px; }
+    @media (max-height: 600px) {
+      main { height: auto; }
     }
     footer {
       border-top: 1px solid var(--line);
@@ -423,7 +462,8 @@
           aria-label="搜索"
         /><select id="filter" aria-label="筛选">
           <option>全部句对</option>
-          <option>标签差异</option>
+          <option>单侧多出</option>
+          <option>匹配</option>
           <option>有标签</option>
           <option>无标签</option>
         </select>
@@ -441,8 +481,11 @@
         <div>译文</div>
       </div>
       <div id="list"></div>
+      <div id="tip" role="tooltip"></div>
       <footer>
-        <mark>匹配</mark><mark class="diff">单侧多出</mark
+        <button id="matched" aria-pressed="false">匹配</button>
+        <button id="oneSidedExtra" aria-pressed="false" title="包括缺失、内容或顺序差异">单侧多出</button>
+        <button id="issues" title="导出所有标签差异及手动标记的句对，包含当前正则">导出问题行</button
         ><span class="spacer"></span><button id="prev">上一页</button
         ><span id="page"></span><button id="next">下一页</button>
       </footer>
@@ -538,11 +581,34 @@
       page = 0,
       single = false,
       results = [],
-      filtered = [],
+
       timer,
       worker,
       timeout,
       toastTimer;
+    const state = {
+      total: 0, matched: null, oneSidedExtra: null,
+      filteredRows: [], activeFilter: "all", engine: null,
+    };
+    const modes = ["all", "oneSidedExtra", "matched", "with", "without"];
+    const labels = { matched: "匹配", oneSidedExtra: "单侧多出" };
+    for (const id of Object.keys(labels)) {
+      $(id).onclick = () => {
+        $("filter").selectedIndex = state.activeFilter === id ? 0 : modes.indexOf(id);
+        changeFilter();
+      };
+    }
+    function updateStatus() {
+      for (const [id, label] of Object.entries(labels)) {
+        const active = state.activeFilter === id;
+        $(id).disabled = state[id] === null;
+        $(id).textContent = label + " " + (state[id] ?? "—");
+        $(id).setAttribute("aria-pressed", String(active));
+        $(id).classList.toggle("active", active);
+      }
+      $("filter").disabled = !state.engine;
+      $("issues").disabled = !state.engine;
+    }
     $("regex").value = initial.regex;
     presets.forEach((p) => $("preset").add(new Option(p.name, p.regex)));
     function toast(text) {
@@ -582,23 +648,18 @@
           const results = rows.map((row) => {
             const spans =
               regex === original && everyJava ? row.spans : row.pair.map(scan);
-            const pending = new Map();
-            spans.forEach((side, i) => {
+            const tags = spans.map((side, i) => {
               counts[i] += side.length;
-              for (const range of side) {
-                const tag = row.pair[i].slice(...range);
-                if (i === 0) {
-                  if (!pending.has(tag)) pending.set(tag, []);
-                  pending.get(tag).push(range);
-                  range[2] = true;
-                } else {
-                  const partner = pending.get(tag)?.pop();
-                  if (partner) partner[2] = false;
-                  range[2] = !partner;
-                }
-              }
+              return side.map(([start, end]) => row.pair[i].slice(start, end));
             });
-            const diff = spans.some((side) => side.some((range) => range[2]));
+            // Both sides share ordinal positions, including repeated tokens.
+            let diff = false;
+            spans.forEach((side, i) => {
+              side.forEach((range, index) => {
+                range[2] = tags[i][index] !== tags[1 - i][index];
+                if (range[2]) diff = true;
+              });
+            });
             if (diff) different++;
             return { spans, diff };
           });
@@ -615,15 +676,24 @@
       clearTimeout(timeout);
       $("engine").textContent = "正在匹配…";
       $("engine").className = "";
-      $("list").style.opacity = "0.55";
+      results = [];
+      Object.assign(state, {total: rows.length, matched: null, oneSidedExtra: null,
+        engine: null, filteredRows: []});
+      updateStatus();
+      resetTip();
+      const scrollTop = $("list").scrollTop;
+      $("summary").textContent = "正在匹配…";
+      $("list").replaceChildren();
+      $("page").textContent = "—";
+      $("prev").disabled = $("next").disabled = true;
       timer = setTimeout(() => {
         const task = (worker = makeWorker(matchWorker));
         function fail(message) {
           if (worker !== task) return;
           task.terminate();
+          worker = null;
           results = [];
-          $("summary").replaceChildren();
-          $("list").style.opacity = "1";
+          $("summary").textContent = "规则无效或试算失败，已暂停统计 · " + message;
           clearTimeout(timeout);
           $("engine").className = "error";
           $("engine").textContent = "试算失败 · " + message;
@@ -636,8 +706,12 @@
           clearTimeout(timeout);
           task.terminate();
           if (data.error) return fail(data.error);
-          $("list").style.opacity = "1";
+          worker = null;
           results = data.results;
+          state.engine = data.local ? "JavaScript" : "Java Pattern";
+          state.oneSidedExtra = data.different;
+          state.matched = state.total - state.oneSidedExtra;
+          updateStatus();
           $("engine").textContent = data.local
             ? "浏览器试算 · JavaScript，导入前需复核 Java"
             : "Java Pattern · 原始匹配范围";
@@ -652,6 +726,7 @@
             data.different +
             " 句差异</b>";
           filterRows();
+          $("list").scrollTop = scrollTop;
         };
         task.postMessage({
           rows,
@@ -662,19 +737,23 @@
     }
     function filterRows() {
       const q = $("search").value.toLowerCase(),
-        mode = $("filter").selectedIndex;
-      filtered = [];
+        mode = state.activeFilter;
+      state.filteredRows = [];
       rows.forEach((row, i) => {
         const result = results[i],
           hit = result?.spans.some((side) => side.length);
-        if (mode && (!result || ![true, result.diff, hit, !hit][mode])) return;
+        if (result && (
+          (mode === "matched" && result.diff) ||
+          (mode === "oneSidedExtra" && !result.diff) ||
+          (mode === "with" && !hit) || (mode === "without" && hit)
+        )) return;
         if (
           !q ||
           [row.key, row.location, ...row.pair].some((s) =>
             String(s).toLowerCase().includes(q),
           )
         )
-          filtered.push(i);
+          state.filteredRows.push(i);
       });
       render();
     }
@@ -691,16 +770,34 @@
       $("src").value = row.pair[0];
       $("dst").value = row.pair[1];
     }
+    const hint = "正则已匹配 · 已渲染为 Phrase Tag";
+    function resetTip() {
+      $("tip").textContent = "按标签出现顺序对照 · 琥珀色表示该位置不同";
+    }
+    function tagNode(text, diff) {
+      const tag = element("mark", diff ? "tag diff" : "tag", text);
+      tag.tabIndex = 0;
+      tag.setAttribute("aria-describedby", "tip");
+      return tag;
+    }
+    for (const event of ["mouseover", "focusin", "mouseout", "focusout"]) {
+      $("list").addEventListener(event, e => {
+        if (!e.target.matches(".tag")) return;
+        if (event.endsWith("out")) resetTip();
+        else $("tip").textContent = hint + " · " + e.target.textContent;
+      });
+    }
     function render() {
+      resetTip();
       const size = single ? 1 : 40,
-        total = Math.ceil(filtered.length / size);
+        total = Math.ceil(state.filteredRows.length / size);
       page = Math.max(0, Math.min(page, total - 1));
-      const visible = filtered.slice(page * size, (page + 1) * size);
+      const visible = state.filteredRows.slice(page * size, (page + 1) * size);
       if (single && visible.length && selected !== visible[0] && !["src","dst"].includes(document.activeElement.id)) edit(visible[0]);
       $("prev").disabled = !page;
       $("next").disabled = page + 1 >= total;
       $("page").textContent =
-        filtered.length + " 句 · " + (total ? page + 1 : 0) + " / " + total;
+        state.filteredRows.length + " 句 · " + (total ? page + 1 : 0) + " / " + total;
       const fragment = document.createDocumentFragment();
       for (const i of visible) {
         const row = rows[i],
@@ -720,11 +817,22 @@
           render();
           $("src").focus();
         };
+        const flag = element("button", "", "");
+        function updateFlag() {
+          flag.textContent = row.flagged ? "已标记" : "标记问题";
+          flag.setAttribute("aria-pressed", String(!!row.flagged));
+          flag.classList.toggle("active", !!row.flagged);
+        }
+        flag.onclick = () => {
+          row.flagged = !row.flagged;
+          updateFlag();
+        };
+        updateFlag();
         meta.append(
           element("b", "", row.key),
           element("span", "spacer", row.location),
           element("small", "warn", result?.diff ? "标签差异" : ""),
-          button,
+          flag, button,
         );
         row.pair.forEach((text, side) => {
           const cell = element("div", "cell");
@@ -733,7 +841,7 @@
           for (const [start, end, diff] of result?.spans[side] || []) {
             cell.append(
               text.slice(pos, start),
-              element("mark", diff ? "diff" : "", text.slice(start, end)),
+              tagNode(text.slice(start, end), diff),
             );
             pos = end;
           }
@@ -762,19 +870,45 @@
       $("single").classList.toggle("active", single);
       $("all").classList.toggle("active", !single);
       navigate(
-        Math.floor(Math.max(0, filtered.indexOf(selected)) / (single ? 1 : 40)),
+        Math.floor(Math.max(0, state.filteredRows.indexOf(selected)) / (single ? 1 : 40)),
       );
     }
     $("single").onclick = () => view(true);
     $("all").onclick = () => view(false);
-    $("search").oninput = $("filter").onchange = () => {
+    $("search").oninput = $("filter").onchange = changeFilter;
+    function changeFilter() {
+      state.activeFilter = modes[$("filter").selectedIndex];
+      updateStatus();
       page = 0;
       filterRows();
       $("list").scrollTop = 0;
     };
     $("regex").oninput = run;
     $("reset").onclick = () => {
-      $("regex").value = initial.regex;
+      const state = {
+      total: 0, matched: null, oneSidedExtra: null,
+      filteredRows: [], activeFilter: "all", engine: null,
+    };
+    const modes = ["all", "oneSidedExtra", "matched", "with", "without"];
+    const labels = { matched: "匹配", oneSidedExtra: "单侧多出" };
+    for (const id of Object.keys(labels)) {
+      $(id).onclick = () => {
+        $("filter").selectedIndex = state.activeFilter === id ? 0 : modes.indexOf(id);
+        changeFilter();
+      };
+    }
+    function updateStatus() {
+      for (const [id, label] of Object.entries(labels)) {
+        const active = state.activeFilter === id;
+        $(id).disabled = state[id] === null;
+        $(id).textContent = label + " " + (state[id] ?? "—");
+        $(id).setAttribute("aria-pressed", String(active));
+        $(id).classList.toggle("active", active);
+      }
+      $("filter").disabled = !state.engine;
+      $("issues").disabled = !state.engine;
+    }
+    $("regex").value = initial.regex;
       run();
     };
     $("preset").onchange = (e) => {
@@ -805,8 +939,9 @@
     function showRow(i) {
       $("search").value = "";
       $("filter").selectedIndex = 0;
+      state.activeFilter = "all";
       results = [];
-      filtered = [];
+      state.filteredRows = [];
       $("list").replaceChildren();
       edit(i);
       page = single ? i : Math.floor(i / 40);
@@ -854,11 +989,44 @@
     window.onresize = () => {
       if (innerWidth > 900 && grip.offsetLeft) resize(grip.offsetLeft - 18);
     };
+    // JSON typed segments cannot be confused with markup inside the input.
+    function annotated(text, spans) {
+      const segments = [];
+      let pos = 0;
+      for (const [start, end, different] of spans) {
+        if (pos < start) segments.push({type:"text", value:text.slice(pos,start)});
+        segments.push({type:"PhraseTag", value:text.slice(start,end), start, end, different});
+        pos = end;
+      }
+      if (pos < text.length) segments.push({type:"text", value:text.slice(pos)});
+      return {text, segments};
+    }
+    $("issues").onclick = () => {
+      if (!state.engine) return;
+      const issues = [];
+      rows.forEach((row, i) => {
+        const {diff, spans} = results[i];
+        if (!diff && !row.flagged) return;
+        issues.push({
+          key:row.key, location:row.location, columns:row.columns,
+          flagged:!!row.flagged, sequenceMismatch:diff,
+          source:annotated(row.pair[0], spans[0]),
+          target:annotated(row.pair[1], spans[1]),
+        });
+      });
+      if (!issues.length) return toast("没有标签差异或手动标记的问题行");
+      const report = {format:"phrase-review/1", offsets:"UTF-16 [start,end)",
+        regex:$("regex").value, engine:state.engine, total:state.total,
+        matched:state.matched, oneSidedExtra:state.oneSidedExtra, issues};
+      download("phrase-issues.json", new Blob([JSON.stringify(report,null,2)],
+        {type:"application/json;charset=utf-8"}));
+    };
     $("save").onclick = () => {
       const regex = $("regex").value;
       const data = JSON.stringify({
         regex,
-        rows: rows.map(({ key, location, pair, spans }) => ({
+        rows: rows.map(({ key, location, pair, spans, flagged, columns }) => ({
+          flagged, columns,
           key,
           location,
           pair,
@@ -869,13 +1037,13 @@
         /(<script id="project"[^>]*>)[\s\S]*?(?=<\/script>)/,
         (_, start) => start + data,
       );
+      download("Tag-Review.html", new Blob(["<!doctype html>", html],
+        {type:"text/html;charset=utf-8"}));
+    };
+    function download(name, blob) {
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(
-        new Blob(["<!doctype html>", html], {
-          type: "text/html;charset=utf-8",
-        }),
-      );
-      link.download = "Tag-Review.html";
+      link.href = URL.createObjectURL(blob);
+      link.download = name;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     };
@@ -997,6 +1165,7 @@
         .slice(start)
         .map((r, i) => ({
           key: String(r[$("key").value] || i + start + 1),
+          columns: ["from","to"].map(id => $(id).selectedOptions[0]?.text),
           location: filename + " · " + sheet.name + " · " + (i + start + 1),
           pair: ["from", "to"].map((id) => String(r[$(id).value] ?? "")),
         }))

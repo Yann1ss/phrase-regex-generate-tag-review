@@ -1,4 +1,4 @@
 interface:
   display_name: "Phrase Localization Tag Regex"
   short_description: "生成并校验 Phrase 标签正则，交付可实时编辑的双语预览"
-  default_prompt: "Use $phrase-localization-tag-regex to deliver a paste-ready regex and a populated interactive HTML preview. Inspect the project identifier specification and multilingual files, pre-extract all candidate markup, classify each structure by project semantics, and build fully tested Phrase TMS Java regex without hiding translatable content."
+  default_prompt: "Use $phrase-localization-tag-regex to deliver a paste-ready regex and a populated interactive HTML preview. Run scripts/finish_review.py and link the generated tag-review.html immediately after the regex. Reconcile any phrase-issues.json with the corpus and rerun regression checks. Inspect the available project identifier specification and multilingual files, pre-extract all candidate markup, classify each structure by project semantics, and build fully tested Phrase TMS Java regex without hiding translatable content."

@@ -40,3 +40,7 @@ python scripts/build_review.py --evidence /tmp/phrase-evidence --regex-file test
 ```
 
 Expect six pairs, five matches per side, zero differences and Java mode. In K-ASK only GREEN is marked. Remove GREEN from the translation, check the unmatched source tag and JavaScript mode, save a copy and reopen. Check that the change persists.
+
+### v2.2.0
+
+Install Playwright in the test environment and provide Chromium on PATH or run `python -m playwright install chromium`. Run `python tests/reviewer_browser.py` from the skill directory. Also follow [the review loop](../references/reviewer.md) with the generated Java report. Test inputs should include an order-only difference and a manually flagged matched pair.

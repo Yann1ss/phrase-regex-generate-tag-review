@@ -1,6 +1,5 @@
 """Replay one approved expression with Java and embed the translation pairs offline."""
 import argparse
-from collections import Counter
 import json
 import re
 from pathlib import Path
@@ -41,7 +40,7 @@ def main():
     java = jpype.java.util.regex.Pattern.compile(regex)
     python = re.compile(regex)
     catalog = json.loads((args.evidence / "workbook_catalog.json").read_text(encoding="utf8"))
-    mapped = {(item["file"], item["sheet"]) for item in catalog
+    mapped = {(item["file"], item["sheet"]): item["mapped_fields"] for item in catalog
               if "source" in item["mapped_fields"]}
     rows = []
     totals = [0, 0]
@@ -61,12 +60,12 @@ def main():
                 matches = java_spans(java, text)
                 if matches != python_spans(python, text):
                     parser.error(f"Java/Python mismatch: {row['row_id']} side {side}")
-                tags.append(Counter(m.group() for m in python.finditer(text)))
+                tags.append([m.group() for m in python.finditer(text)])
                 spans.append(matches)
                 totals[side] += len(matches)
             differences += tags[0] != tags[1]
             rows.append(dict(key=row["key"] or str(row["row"]), location=row["row_id"],
-                             pair=pair, spans=spans))
+                             columns=mapped[row["file"], row["sheet"]], pair=pair, spans=spans))
     if not rows:
         parser.error("No translation rows")
     template = (ROOT / "assets/tag-reviewer.html").read_text(encoding="utf8")
