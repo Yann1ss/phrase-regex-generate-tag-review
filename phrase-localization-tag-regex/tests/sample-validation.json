@@ -1,0 +1,16 @@
+{
+  "verdict": "PASS",
+  "errors": [],
+  "error_count": 0,
+  "warnings": [],
+  "warning_count": 0,
+  "unclassified_families": [],
+  "match_counts": {
+    "ASK_GREEN_SPAN": 2,
+    "GAMEDATADB_WHOLE": 2,
+    "SOCIALHOT_OPEN": 2,
+    "SOCIALHOT_CLOSE": 2,
+    "SERVER_TIMEZONE": 2
+  },
+  "note": "Python preflight scans all indexed text cells. Run Java Pattern compilation and a real Phrase pilot import/export."
+}

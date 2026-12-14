@@ -1,0 +1,201 @@
+{
+  "project": "ILLUSTRATIVE_TEST_ONLY_NOT_A_PRODUCTION_PROFILE",
+  "scope": {
+    "phrase_product": "Phrase TMS",
+    "import_mode": "Convert to Phrase TMS tags"
+  },
+  "patterns": [
+    {
+      "id": "PRINTF_STRING",
+      "action": "match_whole",
+      "regex": "%s"
+    },
+    {
+      "id": "PRINTF_INTEGER",
+      "action": "match_whole",
+      "regex": "%d"
+    },
+    {
+      "id": "ASK_GREEN_SPAN",
+      "action": "match_span",
+      "regex": "(?<=@)[^<]+(?=</ask>)"
+    },
+    {
+      "id": "GAMEDATADB_WHOLE",
+      "action": "match_whole",
+      "regex": "\\$\\{gameDataDb\\('[^']*','[^']*','[^']*','[^']*'\\)\\}"
+    },
+    {
+      "id": "SOCIALHOT_OPEN",
+      "action": "match_wrapper",
+      "regex": "<a\\s+socialHot=[0-9]+>#"
+    },
+    {
+      "id": "SOCIALHOT_CLOSE",
+      "action": "match_wrapper",
+      "regex": "#</a>"
+    },
+    {
+      "id": "SERVER_TIMEZONE",
+      "action": "match_whole",
+      "regex": "<server-timezone>"
+    }
+  ],
+  "decisions": [
+    {
+      "family": "printf:placeholder",
+      "action": "match_whole",
+      "rationale": "The illustrative specification protects %s and %d. Other forms require independent review."
+    },
+    {
+      "family": "angle:server-timezone:open",
+      "action": "match_whole"
+    },
+    {
+      "family": "template:gameDataDb",
+      "action": "match_whole"
+    },
+    {
+      "family": "angle:device:branch-like",
+      "action": "leave_visible"
+    },
+    {
+      "family": "angle:plurality:branch-like",
+      "action": "leave_visible"
+    },
+    {
+      "family": "curly:ordinal",
+      "action": "leave_visible"
+    },
+    {
+      "family": "separator:double-at",
+      "action": "leave_visible"
+    },
+    {
+      "family": "compound:ask",
+      "action": "match_span"
+    },
+    {
+      "family": "compound:socialHot",
+      "action": "match_wrapper"
+    },
+    {
+      "family": "angle:a:parameterized-open",
+      "action": "match_wrapper"
+    },
+    {
+      "family": "angle:a:close",
+      "action": "match_wrapper"
+    },
+    {
+      "family": "angle:ask:open",
+      "action": "ignore"
+    },
+    {
+      "family": "angle:ask:close",
+      "action": "ignore"
+    },
+    {
+      "family": "separator:at",
+      "action": "ignore"
+    },
+    {
+      "family": "hash:control-or-resource:Shannon",
+      "action": "ignore"
+    }
+  ],
+  "tests": [
+    {
+      "name": "protect a string printf placeholder in mixed rich text",
+      "text": "发言剩余#fec89e%s#E秒",
+      "expected_matches": [
+        "%s"
+      ],
+      "forbidden_matches": [
+        "发言剩余",
+        "#fec89e",
+        "#E",
+        "秒"
+      ]
+    },
+    {
+      "name": "protect an integer printf placeholder",
+      "text": "协作调查%d进度",
+      "expected_matches": [
+        "%d"
+      ],
+      "forbidden_matches": [
+        "协作调查",
+        "进度"
+      ]
+    },
+    {
+      "name": "protect only the fixed green span",
+      "text": "<ask>RED@GREEN</ask>",
+      "expected_matches": [
+        "GREEN"
+      ],
+      "forbidden_matches": [
+        "RED",
+        "<ask>",
+        "@",
+        "</ask>"
+      ]
+    },
+    {
+      "name": "protect the entire database expression",
+      "text": "${gameDataDb('h72','uni-titania','79/Lookup Key','zh-CN')}",
+      "expected_matches": [
+        "${gameDataDb('h72','uni-titania','79/Lookup Key','zh-CN')}"
+      ],
+      "forbidden_matches": [
+        "gameDataDb",
+        "Lookup Key"
+      ]
+    },
+    {
+      "name": "leave the semantic device branch fully visible",
+      "text": "<device=Tap@@Click@@Press>",
+      "expected_matches": [],
+      "forbidden_matches": [
+        "<device=Tap@@Click@@Press>",
+        "device",
+        "Tap",
+        "@@",
+        "Click",
+        "Press"
+      ]
+    },
+    {
+      "name": "leave the semantic plurality branch fully visible",
+      "text": "<plurality={0}@@one@@few@@many>",
+      "expected_matches": [],
+      "forbidden_matches": [
+        "plurality",
+        "{0}",
+        "@@",
+        "one",
+        "few",
+        "many"
+      ]
+    },
+    {
+      "name": "protect social wrapper boundaries but not topic wording",
+      "text": "<a socialHot=464>#Shannon Dairy#</a>",
+      "expected_matches": [
+        "<a socialHot=464>#",
+        "#</a>"
+      ],
+      "forbidden_matches": [
+        "Shannon Dairy"
+      ]
+    },
+    {
+      "name": "protect a pure runtime placeholder",
+      "text": "Before <server-timezone> after",
+      "expected_matches": [
+        "<server-timezone>"
+      ]
+    }
+  ]
+}

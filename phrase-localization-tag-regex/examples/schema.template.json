@@ -1,0 +1,33 @@
+{
+  "translation": {
+    "header_row": 1,
+    "columns": {
+      "key": ["Ukey", "UKEY", "Key", "key"],
+      "source": ["\u539f\u6587", "Source", "English", "EN"],
+      "target": ["\u8bd1\u6587", "Target", "RU", "zh-TW", "zh-CN"],
+      "note": ["\u5907\u6ce8", "\u672c\u5730\u5316\u5907\u6ce8", "Note"],
+      "context": ["\u4e0a\u4e0b\u6587", "\u5173\u8054\u8bcd\u6761", "\u7ffb\u8bd1\u6307\u5357", "Context"]
+    }
+  },
+  "reference": {
+    "header_row": 1,
+    "columns": {
+      "key": ["Key", "Ukey", "UKEY"],
+      "zh": ["\u4e2d\u6587\u539f\u6587", "\u539f\u6587", "ZH", "zh-CN"],
+      "en": ["EN", "\u82f1\u6587\u53c2\u8003", "English"],
+      "note": ["\u5907\u6ce8", "Note"]
+    }
+  },
+  "specification": {
+    "header_row": 1,
+    "columns": {
+      "category": ["\u7c7b\u522b", "Category"],
+      "identifier": ["\u6807\u7b7e", "\u6807\u8bc6\u7b26", "Identifier", "Tag"],
+      "function": ["\u7528\u9014", "\u529f\u80fd", "Purpose", "Function"],
+      "handling": ["\u672c\u5730\u5316\u5904\u7406", "\u672c\u5730\u5316\u8981\u6c42", "Localization handling", "Handling"],
+      "examples": ["\u5b9e\u9645\u4f7f\u7528\u5b9e\u4f8b", "\u793a\u4f8b", "Examples"],
+      "note": ["\u8bf4\u660e", "\u5907\u6ce8", "Note", "Description"]
+    }
+  },
+  "extra_candidate_regexes": []
+}

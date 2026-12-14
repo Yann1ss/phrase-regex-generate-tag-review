@@ -1,0 +1,18 @@
+{
+  "project": "REPLACE_WITH_PROJECT_ID",
+  "version": "1.0.0",
+  "scope": {
+    "source_language": "REPLACE_WITH_SOURCE_LANGUAGE",
+    "target_languages": ["REPLACE_WITH_TARGET_LANGUAGE"],
+    "phrase_product": "Phrase TMS",
+    "import_mode": "Convert to Phrase TMS tags"
+  },
+  "patterns": [],
+  "decisions": [],
+  "tests": [],
+  "notes": [
+    "Do not copy regex rules from another project without reclassification.",
+    "Every candidate family must be classified as match_whole, match_wrapper, match_span, leave_visible, ignore or manual_review.",
+    "Only approved match_whole, match_wrapper and match_span decisions may produce production regex patterns."
+  ]
+}
