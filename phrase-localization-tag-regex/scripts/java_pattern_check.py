@@ -31,8 +31,14 @@ def main():
     if "\n" in combined or "\r" in combined:
         raise SystemExit("Expected one single-line Java Pattern expression per scope/file.")
     if not shutil.which("javac") or not shutil.which("java"):
-        import jpype
-        jpype.startJVM()
+        try:
+            import jpype
+            jpype.startJVM()
+        except Exception as exc:
+            raise SystemExit(
+                "ERROR Java toolchain unavailable ({}). Install a JDK 17+ and set "
+                "JAVA_HOME or put javac/java on PATH; Java Pattern compilation is a "
+                "delivery gate and cannot be skipped.".format(type(exc).__name__))
         jpype.java.util.regex.Pattern.compile(combined)
         print("PASS Java Pattern compiled via JVM:", a.regex_file)
         return
