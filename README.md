@@ -11,3 +11,9 @@
 ## 2.2.0 更新
 
 正则与当前翻译文件的互动预览成套交付。按顺序比较标签，点击底部状态按钮筛选，支持手动标记和一键导出问题行。将 JSON 交回 Agent 后按原始位置复核并执行全量回归。详见[操作说明](phrase-localization-tag-regex/README.md)。
+
+## 2.3.0 发布
+
+[下载完整 Skill](https://github.com/Yann1ss/phrase-regex-generate-tag-review/releases/download/v2.3.0/phrase-localization-tag-regex-v2.3.0.zip) · [独立 Tag Reviewer](https://github.com/Yann1ss/phrase-regex-generate-tag-review/releases/download/v2.3.0/tag-reviewer.html)
+
+本版支持单行重新匹配、按标记筛选和新版问题行报告。导出包含缺失、多出、内容差异和顺序差异的诊断，最多列出 400 行，超出数量见 omitted。网页修改译文后，需同步更新工作簿副本并重新提取证据，否则回放会将该行标为 stale。回放文件中 reportedDiagnosis 是报告时的诊断，diagnosis 是当前诊断。
