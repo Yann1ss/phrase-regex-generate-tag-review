@@ -14,6 +14,6 @@
 
 ## 2.3.0 发布
 
-[下载完整 Skill](https://github.com/Yann1ss/phrase-regex-generate-tag-review/releases/download/v2.3.0/phrase-localization-tag-regex-v2.3.0.zip) · [独立 Tag Reviewer](https://github.com/Yann1ss/phrase-regex-generate-tag-review/releases/download/v2.3.0/tag-reviewer.html)
+[下载完整 Skill](https://raw.githubusercontent.com/Yann1ss/phrase-regex-generate-tag-review/f5a571a4dd91e99f1f49e01e745134cb3fe072ae/phrase-localization-tag-regex-v2.3.0.zip) · [独立 Tag Reviewer](https://raw.githubusercontent.com/Yann1ss/phrase-regex-generate-tag-review/f5a571a4dd91e99f1f49e01e745134cb3fe072ae/tag-reviewer.html)
 
 本版支持单行重新匹配、按标记筛选和新版问题行报告。导出包含缺失、多出、内容差异和顺序差异的诊断，最多列出 400 行，超出数量见 omitted。网页修改译文后，需同步更新工作簿副本并重新提取证据，否则回放会将该行标为 stale。回放文件中 reportedDiagnosis 是报告时的诊断，diagnosis 是当前诊断。
